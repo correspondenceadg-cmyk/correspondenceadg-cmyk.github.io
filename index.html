@@ -1,103 +1,426 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dean — Software Engineer</title>
 <meta name="description" content="Dean is a software engineer working in Android, backend, and security: Kotlin, Go, TypeScript, Python, Java.">
+<meta property="og:title" content="Dean — Software Engineer">
+<meta property="og:description" content="Android, backend, and security. Kotlin · Go · TypeScript · Python · Java.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0e1014">
 <style>
   :root{
-    --bg:#0f1115; --panel:#161a22; --line:#252b38;
-    --fg:#e8e6e1; --muted:#9aa3b2; --accent:#8fbf9f;
+    --bg:#0e1014; --panel:#151922; --panel2:#1a1f2a; --line:#252c3a;
+    --fg:#e9e7e2; --muted:#98a2b3; --accent:#8fbf9f; --accent-rgb:143,191,159;
+    --maxw:920px; --radius:14px;
+    --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  html[data-theme="light"]{
+    --bg:#f7f6f2; --panel:#ffffff; --panel2:#f1efe9; --line:#dedbd3;
+    --fg:#1a1c20; --muted:#5d6472; --accent:#2f6b4a; --accent-rgb:47,107,74;
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--fg);
-    font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  a{color:var(--accent);text-decoration:none}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+  body{
+    margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 var(--font);
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    transition:background .35s ease, color .35s ease;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(900px 500px at 78% -10%, rgba(var(--accent-rgb),.16), transparent 60%),
+      radial-gradient(700px 420px at -8% 32%, rgba(var(--accent-rgb),.09), transparent 60%);
+  }
+  a{color:var(--accent); text-decoration:none}
   a:hover{text-decoration:underline}
-  .wrap{max-width:760px;margin:0 auto;padding:0 22px}
-  header{padding:72px 0 48px;border-bottom:1px solid var(--line)}
-  h1{font-size:2.4rem;margin:0 0 6px;letter-spacing:-.02em}
-  .tag{color:var(--muted);font-size:1.05rem;margin:0}
-  .stack{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    font-size:.86rem;color:var(--muted);margin-top:14px}
-  h2{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
-    font-weight:600;margin:56px 0 18px}
-  .proj{display:block;padding:20px 0;border-top:1px solid var(--line)}
-  .proj:last-of-type{border-bottom:1px solid var(--line)}
-  .proj h3{margin:0 0 6px;font-size:1.15rem;letter-spacing:-.01em}
-  .proj h3 a{color:var(--fg)}
-  .proj h3 a:hover{color:var(--accent);text-decoration:none}
-  .proj p{margin:0;color:var(--muted)}
-  .proj .meta{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    font-size:.78rem;color:var(--accent);margin-top:8px}
-  section.about p{color:var(--muted);max-width:62ch}
-  section.about p strong{color:var(--fg);font-weight:600}
-  footer{padding:48px 0 80px;color:var(--muted);font-size:.92rem}
-  footer a{color:var(--fg)}
-  footer a:hover{color:var(--accent)}
-  @media (max-width:520px){header{padding:48px 0 32px}h1{font-size:1.9rem}}
+  #net{position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.55}
+  .wrap{position:relative; z-index:1; max-width:var(--maxw); margin:0 auto; padding:0 22px}
+
+  /* progress bar */
+  #progress{position:fixed; top:0; left:0; right:0; height:2px; z-index:50;
+    background:linear-gradient(90deg, var(--accent), rgba(var(--accent-rgb),0));
+    transform-origin:0 50%; transform:scaleX(0)}
+
+  /* nav */
+  .nav{position:sticky; top:0; z-index:40; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    background:rgba(var(--bg-rgb, 14,16,20), 0); transition:background .3s ease, border-color .3s ease;
+    border-bottom:1px solid transparent}
+  html[data-theme="light"] .nav{background:rgba(247,246,242,0)}
+  .nav.stuck{background:color-mix(in srgb, var(--bg) 82%, transparent); border-bottom-color:var(--line)}
+  .nav-in{display:flex; align-items:center; justify-content:space-between; gap:16px;
+    max-width:var(--maxw); margin:0 auto; padding:14px 22px}
+  .brand{font-family:var(--mono); font-size:.92rem; color:var(--fg); letter-spacing:.02em}
+  .brand b{color:var(--accent); font-weight:600}
+  .nav-links{display:flex; align-items:center; gap:18px}
+  .nav-links a{color:var(--muted); font-size:.9rem; transition:color .2s}
+  .nav-links a:hover,.nav-links a.active{color:var(--fg); text-decoration:none}
+  .toggle{display:inline-grid; place-items:center; width:34px; height:34px; padding:0;
+    border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--muted);
+    cursor:pointer; transition:transform .2s, border-color .2s, color .2s}
+  .toggle:hover{transform:rotate(-18deg); border-color:var(--accent); color:var(--accent)}
+  @media (max-width:560px){ .nav-links a:not(.keep){display:none} }
+
+  /* hero */
+  header.hero{padding:104px 0 72px; border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono); font-size:.78rem; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--accent); margin:0 0 14px}
+  h1{font-size:clamp(3rem,10vw,5.6rem); line-height:.95; letter-spacing:-.045em; margin:0 0 18px;
+    background:linear-gradient(175deg, var(--fg) 30%, rgba(var(--accent-rgb),.85));
+    -webkit-background-clip:text; background-clip:text; color:transparent}
+  .roles{font-family:var(--mono); font-size:clamp(.95rem,2.4vw,1.12rem); color:var(--accent); margin:0 0 22px; min-height:1.6em}
+  .caret{display:inline-block; width:.6ch; height:1.05em; vertical-align:-.15em; margin-left:2px;
+    background:var(--accent); animation:blink 1.05s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .lede{color:var(--muted); max-width:54ch; margin:0 0 30px; font-size:1.02rem}
+  .cta{display:flex; flex-wrap:wrap; gap:12px; align-items:center}
+  .btn{display:inline-block; padding:10px 18px; border-radius:999px; border:1px solid var(--line);
+    color:var(--fg); font-size:.92rem; transition:border-color .2s, transform .2s, background .2s}
+  .btn:hover{border-color:var(--accent); transform:translateY(-1px); text-decoration:none}
+  .btn.primary{background:rgba(var(--accent-rgb),.12); border-color:rgba(var(--accent-rgb),.55); color:var(--fg)}
+  .pill{display:inline-flex; align-items:center; gap:8px; font-family:var(--mono); font-size:.76rem;
+    letter-spacing:.04em; color:var(--muted); border:1px solid var(--line); border-radius:999px;
+    padding:7px 12px; background:var(--panel)}
+  .dot{width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 0 rgba(var(--accent-rgb),.5);
+    animation:pulse 2.2s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(var(--accent-rgb),0)} 100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}}
+
+  /* reveal */
+  [data-r]{opacity:0; transform:translateY(18px);
+    transition:opacity .7s cubic-bezier(.2,.7,.2,1) var(--d,0s), transform .7s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+  [data-r].in{opacity:1; transform:none}
+
+  /* stats */
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); border-bottom:1px solid var(--line)}
+  .stat{padding:30px 6px 26px; text-align:center}
+  .stat + .stat{border-left:1px solid var(--line)}
+  .stat .num{font-family:var(--mono); font-size:clamp(1.5rem,4.5vw,2.1rem); letter-spacing:-.02em; color:var(--fg)}
+  .stat .lab{font-size:.78rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-top:2px}
+
+  /* sections */
+  section{padding:64px 0}
+  h2{font-size:.78rem; letter-spacing:.16em; text-transform:uppercase; color:var(--muted);
+    font-weight:600; margin:0 0 22px; display:flex; align-items:center; gap:12px}
+  h2::after{content:""; flex:1; height:1px; background:var(--line)}
+
+  /* marquee */
+  .marquee{overflow:hidden; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+    padding:12px 0; -webkit-mask-image:linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image:linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent)}
+  .marquee-track{display:flex; gap:34px; width:max-content; animation:slide 26s linear infinite;
+    font-family:var(--mono); font-size:.82rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); white-space:nowrap}
+  .marquee:hover .marquee-track{animation-play-state:paused}
+  .marquee-track span::before{content:"◆"; color:var(--accent); margin-right:34px; font-size:.6em; vertical-align:.15em}
+  @keyframes slide{to{transform:translateX(-50%)}}
+
+  /* cards */
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  @media (max-width:680px){ .grid{grid-template-columns:1fr} .stats{grid-template-columns:1fr}
+    .stat + .stat{border-left:0; border-top:1px solid var(--line)} }
+  .card{position:relative; display:flex; flex-direction:column; gap:8px; padding:22px 22px 20px;
+    border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); overflow:hidden;
+    color:inherit; transition:transform .3s cubic-bezier(.2,.7,.2,1), border-color .3s, box-shadow .3s, background .3s}
+  .card::before{content:""; position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .35s;
+    background:radial-gradient(320px circle at var(--mx,50%) var(--my,50%), rgba(var(--accent-rgb),.16), transparent 62%)}
+  .card:hover{transform:translateY(-5px); border-color:rgba(var(--accent-rgb),.55); text-decoration:none;
+    box-shadow:0 24px 48px -26px rgba(0,0,0,.65)}
+  .card:hover::before{opacity:1}
+  .card h3{margin:0; font-size:1.14rem; letter-spacing:-.01em; display:flex; align-items:center; gap:8px}
+  .card h3 .arrow{margin-left:auto; color:var(--muted); font-size:.9rem; transition:transform .25s, color .25s}
+  .card:hover h3 .arrow{transform:translate(3px,-3px); color:var(--accent)}
+  .card p{margin:0; color:var(--muted); font-size:.95rem}
+  .tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+  .tag{font-family:var(--mono); font-size:.7rem; letter-spacing:.05em; color:var(--accent);
+    border:1px solid rgba(var(--accent-rgb),.3); background:rgba(var(--accent-rgb),.07);
+    padding:3px 8px; border-radius:999px}
+
+  /* about */
+  .about p{color:var(--muted); max-width:62ch; font-size:1.02rem}
+  .about strong{color:var(--fg); font-weight:600}
+  .about code{font-family:var(--mono); font-size:.88em; color:var(--accent)}
+
+  footer{padding:56px 0 84px; border-top:1px solid var(--line); color:var(--muted); font-size:.94rem}
+  footer .row{display:flex; flex-wrap:wrap; gap:14px 22px; align-items:center; justify-content:space-between}
+  footer a{color:var(--fg)} footer a:hover{color:var(--accent)}
+  .fine{font-family:var(--mono); font-size:.74rem; color:var(--muted); letter-spacing:.03em}
+  .to-top{font-family:var(--mono); font-size:.78rem; letter-spacing:.06em; text-transform:uppercase}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important; transition:none!important}
+    [data-r]{opacity:1; transform:none}
+    #net{display:none}
+    .marquee-track{animation:none; white-space:normal; flex-wrap:wrap; width:auto}
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div id="progress"></div>
+<canvas id="net" aria-hidden="true"></canvas>
 
-  <header>
-    <h1>Dean</h1>
-    <p class="tag">Software engineer — Android, backend, and security.</p>
-    <p class="stack">Kotlin · Go · TypeScript · Python · Java · PostgreSQL</p>
+<nav class="nav" id="nav">
+  <div class="nav-in">
+    <span class="brand"><b>~/</b>dean</span>
+    <div class="nav-links">
+      <a href="#work">Work</a>
+      <a href="#about">About</a>
+      <a href="#contact" class="keep">Contact</a>
+      <button class="toggle keep" id="theme" aria-label="Toggle colour theme" title="Toggle theme">◐</button>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow" data-r>Software engineer</p>
+    <h1 data-r>Dean</h1>
+    <p class="roles" data-r><span id="typed"></span><span class="caret" aria-hidden="true"></span></p>
+    <p class="lede" data-r>Android, backend, and security — fifteen or so projects' worth of evidence, built and shipped from scratch.</p>
+    <div class="cta" data-r>
+      <a class="btn primary" href="#work">See the work</a>
+      <a class="btn" href="https://github.com/correspondenceadg-cmyk">GitHub ↗</a>
+      <span class="pill"><span class="dot"></span>Open to full-time &amp; contract</span>
+    </div>
   </header>
 
-  <h2>Selected work</h2>
+  <section class="stats" aria-label="By the numbers" data-r>
+    <div class="stat"><div class="num" data-count="2598">0</div><div class="lab">commits</div></div>
+    <div class="stat"><div class="num" data-count="16">0</div><div class="lab">public repos</div></div>
+    <div class="stat"><div class="num" data-count="5">0</div><div class="lab">languages in production</div></div>
+  </section>
+</div>
 
-  <div class="proj">
-    <h3><a href="https://github.com/correspondenceadg-cmyk/MissBullets">MissBullets</a></h3>
-    <p>Android spam-call blocker and safety companion. On-device call screening, a live caller-ID overlay, and a community-driven spam database.</p>
-    <p class="meta">Kotlin · Jetpack Compose · Android</p>
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>Kotlin</span><span>Go</span><span>TypeScript</span><span>Python</span><span>Java</span><span>Spring Boot</span><span>Jetpack Compose</span><span>PostgreSQL</span><span>GitHub Actions</span><span>Android</span>
+    <span>Kotlin</span><span>Go</span><span>TypeScript</span><span>Python</span><span>Java</span><span>Spring Boot</span><span>Jetpack Compose</span><span>PostgreSQL</span><span>GitHub Actions</span><span>Android</span>
   </div>
+</div>
 
-  <div class="proj">
-    <h3><a href="https://github.com/correspondenceadg-cmyk/RedAffair">RedAffair</a></h3>
-    <p>A text-based detective game in Python with a procedural case generator that builds playable cases — and lets players write their own.</p>
-    <p class="meta">Python · Kivy · Android</p>
-  </div>
+<div class="wrap">
+  <section id="work">
+    <h2 data-r>Selected work</h2>
+    <div class="grid">
 
-  <div class="proj">
-    <h3><a href="https://github.com/correspondenceadg-cmyk/Xochi">Xochi</a></h3>
-    <p>Trip-scoped safety check-in. Signals your emergency contact if you don't check in before the timer runs out.</p>
-    <p class="meta">Go · TypeScript PWA · Kotlin · PostgreSQL</p>
-  </div>
+      <a class="card" data-r style="--d:.04s" href="https://github.com/correspondenceadg-cmyk/MissBullets">
+        <h3>MissBullets <span class="arrow">↗</span></h3>
+        <p>Android spam-call blocker and safety companion. On-device call screening, a live caller-ID overlay, and a community-driven spam database.</p>
+        <div class="tags"><span class="tag">Kotlin</span><span class="tag">Jetpack Compose</span><span class="tag">Android</span></div>
+      </a>
 
-  <div class="proj">
-    <h3><a href="https://github.com/correspondenceadg-cmyk/Toci">Toci</a></h3>
-    <p>Forensic-grade Android wipe. Sanitizes at the storage-controller level and reads the device back to verify the command took effect — rather than trusting a factory reset.</p>
-    <p class="meta">Kotlin · Android · Security</p>
-  </div>
+      <a class="card" data-r style="--d:.1s" href="https://github.com/correspondenceadg-cmyk/RedAffair">
+        <h3>RedAffair <span class="arrow">↗</span></h3>
+        <p>A text-based detective game in Python with a procedural case generator that builds playable cases — and lets players write their own.</p>
+        <div class="tags"><span class="tag">Python</span><span class="tag">Kivy</span><span class="tag">Android build</span></div>
+      </a>
 
-  <div class="proj">
-    <h3><a href="https://luvd1s.onrender.com">Luvd1s</a></h3>
-    <p>A self-hosted contact and relationship manager: track contacts, log interactions, see analytics. Nobody else gets the data. <a href="https://luvd1s.onrender.com">Try the live demo</a> (login <code>admin</code> / <code>admin123</code>).</p>
-    <p class="meta">Java · Spring Boot · Vaadin · PostgreSQL</p>
-  </div>
+      <a class="card" data-r style="--d:.04s" href="https://github.com/correspondenceadg-cmyk/Xochi">
+        <h3>Xochi <span class="arrow">↗</span></h3>
+        <p>Trip-scoped safety check-in. Signals your emergency contact if you don't check in before the timer runs out.</p>
+        <div class="tags"><span class="tag">Go</span><span class="tag">TypeScript PWA</span><span class="tag">Kotlin</span><span class="tag">PostgreSQL</span></div>
+      </a>
 
-  <div class="proj">
-    <h3><a href="https://github.com/correspondenceadg-cmyk/Git-With-The-Wind">Git With The Wind</a></h3>
-    <p>A serverless multiplayer heist game: GitHub Issues are the database, GitHub Actions are the backend.</p>
-    <p class="meta">TypeScript · GitHub Actions</p>
-  </div>
+      <a class="card" data-r style="--d:.1s" href="https://github.com/correspondenceadg-cmyk/Toci">
+        <h3>Toci <span class="arrow">↗</span></h3>
+        <p>Forensic-grade Android wipe. Sanitizes at the storage-controller level and reads the device back to verify the command took effect — rather than trusting a factory reset.</p>
+        <div class="tags"><span class="tag">Kotlin</span><span class="tag">Android</span><span class="tag">Security</span></div>
+      </a>
 
-  <h2>About</h2>
-  <section class="about">
-    <p>I came to software from a pharmacology lab, and I kept the lab habits: verify twice, read the label, and don't ship what you can't explain. Mostly self-taught, and I work by understanding the fundamentals well enough to handle a problem I've never seen before.</p>
-    <p>I build full stack, but lately most at home in <strong>Android and backend</strong> — Kotlin and Go. Currently learning Rust.</p>
+      <a class="card" data-r style="--d:.04s" href="https://luvd1s.onrender.com">
+        <h3>Luvd1s <span class="arrow">↗</span></h3>
+        <p>A self-hosted contact and relationship manager: track contacts, log interactions, see analytics. Nobody else gets the data. Live demo: <code>admin</code> / <code>admin123</code>.</p>
+        <div class="tags"><span class="tag">Java</span><span class="tag">Spring Boot</span><span class="tag">Vaadin</span><span class="tag">PostgreSQL</span></div>
+      </a>
+
+      <a class="card" data-r style="--d:.1s" href="https://github.com/correspondenceadg-cmyk/Git-With-The-Wind">
+        <h3>Git With The Wind <span class="arrow">↗</span></h3>
+        <p>A serverless multiplayer heist game: GitHub Issues are the database, GitHub Actions are the backend.</p>
+        <div class="tags"><span class="tag">TypeScript</span><span class="tag">GitHub Actions</span></div>
+      </a>
+
+    </div>
   </section>
 
-  <footer>
-    <p>Open to full-time and contract work.<br>
-    <a href="https://github.com/correspondenceadg-cmyk">GitHub</a> · <a href="mailto:correspondenceadg@gmail.com">correspondenceadg@gmail.com</a></p>
-  </footer>
+  <section id="about" class="about">
+    <h2 data-r>About</h2>
+    <p data-r>I came to software from a pharmacology lab, and I kept the lab habits: verify twice, read the label, and don't ship what you can't explain. Mostly self-taught, and I work by understanding the fundamentals well enough to handle a problem I've never seen before.</p>
+    <p data-r>I build full stack, but lately feel most at home in <strong>Android and backend</strong> — Kotlin and Go. Currently learning <code>Rust</code>.</p>
+  </section>
 
+  <footer id="contact">
+    <div class="row" data-r>
+      <div>Open to full-time and contract work.<br>
+        <a href="mailto:correspondenceadg@gmail.com">correspondenceadg@gmail.com</a> ·
+        <a href="https://github.com/correspondenceadg-cmyk">GitHub</a></div>
+      <a class="to-top" href="#">↑ Back to top</a>
+    </div>
+    <p class="fine" data-r>Built by hand — no builder, no template. © <span id="yr"></span> Dean</p>
+  </footer>
 </div>
+
+<script>
+(function(){
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- theme ---------- */
+  var root = document.documentElement, tbtn = document.getElementById('theme');
+  var saved = null; try { saved = localStorage.getItem('theme'); } catch(e){}
+  if (saved) root.dataset.theme = saved;
+  tbtn.addEventListener('click', function(){
+    var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch(e){}
+    readAccent();
+  });
+
+  /* ---------- scroll progress + nav state ---------- */
+  var bar = document.getElementById('progress'), nav = document.getElementById('nav');
+  function onScroll(){
+    var h = document.documentElement.scrollHeight - innerHeight;
+    bar.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, scrollY / h) : 0) + ')';
+    nav.classList.toggle('stuck', scrollY > 8);
+  }
+  addEventListener('scroll', onScroll, {passive:true});
+  addEventListener('resize', onScroll);
+  onScroll();
+
+  /* ---------- reveal on scroll ---------- */
+  var reveals = document.querySelectorAll('[data-r]');
+  if (reduced || !('IntersectionObserver' in window)) {
+    reveals.forEach(function(el){ el.classList.add('in'); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, {rootMargin:'0px 0px -8% 0px', threshold:.08});
+    reveals.forEach(function(el){ io.observe(el); });
+  }
+
+  /* ---------- active nav link ---------- */
+  var links = Array.prototype.slice.call(document.querySelectorAll('.nav-links a'));
+  var secs = ['work','about','contact'].map(function(id){ return document.getElementById(id); });
+  if ('IntersectionObserver' in window) {
+    var spy = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting) {
+          links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === '#' + en.target.id); });
+        }
+      });
+    }, {rootMargin:'-45% 0px -50% 0px'});
+    secs.forEach(function(s){ spy.observe(s); });
+  }
+
+  /* ---------- count-up stats ---------- */
+  function fmt(n){ return n.toLocaleString('en-US'); }
+  function runCount(el){
+    var target = parseInt(el.dataset.count, 10), t0 = null, dur = 1400;
+    if (reduced) { el.textContent = fmt(target); return; }
+    function step(ts){
+      if (!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur);
+      var e = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(Math.round(target * e));
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  var nums = document.querySelectorAll('[data-count]');
+  if ('IntersectionObserver' in window) {
+    var cio = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){ if (en.isIntersecting) { runCount(en.target); cio.unobserve(en.target); } });
+    }, {threshold:.6});
+    nums.forEach(function(n){ cio.observe(n); });
+  } else { nums.forEach(runCount); }
+
+  /* ---------- typing roles ---------- */
+  var phrases = ['Android engineer.', 'back-end developer.', 'security-minded builder.'];
+  var out = document.getElementById('typed');
+  if (reduced || !out) {
+    if (out) out.textContent = phrases[0];
+  } else {
+    var pi = 0, ci = 0, del = false;
+    (function type(){
+      var p = phrases[pi];
+      out.textContent = p.slice(0, ci);
+      if (!del && ci < p.length) { ci++; setTimeout(type, 62); }
+      else if (!del) { del = true; setTimeout(type, 1700); }
+      else if (ci > 0) { ci--; setTimeout(type, 28); }
+      else { del = false; pi = (pi + 1) % phrases.length; setTimeout(type, 400); }
+    })();
+  }
+
+  /* ---------- card spotlight ---------- */
+  document.querySelectorAll('.card').forEach(function(card){
+    card.addEventListener('pointermove', function(e){
+      var r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  });
+
+  /* ---------- canvas node network ---------- */
+  var cvs = document.getElementById('net'), ctx = cvs.getContext('2d');
+  var W = 0, H = 0, pts = [], accent = '143,191,159', raf = null;
+  function readAccent(){
+    accent = getComputedStyle(root).getPropertyValue('--accent-rgb').trim() || accent;
+  }
+  readAccent();
+  function size(){
+    var dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cvs.width = W * dpr; cvs.height = H * dpr;
+    cvs.style.width = W + 'px'; cvs.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    seed();
+  }
+  function seed(){
+    var n = Math.max(18, Math.min(70, Math.round(W * H / 26000)));
+    pts = [];
+    for (var i = 0; i < n; i++) {
+      pts.push({x: Math.random()*W, y: Math.random()*H,
+        vx: (Math.random()-.5)*.22, vy: (Math.random()-.5)*.22,
+        r: Math.random()*1.5 + .6});
+    }
+  }
+  function frame(){
+    ctx.clearRect(0, 0, W, H);
+    var maxD = 130, i, j, p;
+    for (i = 0; i < pts.length; i++) {
+      p = pts[i];
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > W) p.vx *= -1;
+      if (p.y < 0 || p.y > H) p.vy *= -1;
+      for (j = i + 1; j < pts.length; j++) {
+        var q = pts[j], dx = p.x - q.x, dy = p.y - q.y, d = Math.sqrt(dx*dx + dy*dy);
+        if (d < maxD) {
+          ctx.strokeStyle = 'rgba(' + accent + ',' + (0.16 * (1 - d/maxD)).toFixed(3) + ')';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+        }
+      }
+    }
+    for (i = 0; i < pts.length; i++) {
+      p = pts[i];
+      ctx.fillStyle = 'rgba(' + accent + ',.5)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  if (!reduced) {
+    size();
+    addEventListener('resize', size);
+    document.addEventListener('visibilitychange', function(){
+      if (document.hidden) { cancelAnimationFrame(raf); raf = null; }
+      else if (!raf) raf = requestAnimationFrame(frame);
+    });
+    raf = requestAnimationFrame(frame);
+  }
+
+  document.getElementById('yr').textContent = new Date().getFullYear();
+})();
+</script>
 </body>
 </html>
