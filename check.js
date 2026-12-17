@@ -1,11 +1,85 @@
 
 (function(){
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var root = document.documentElement;
+
+  /* ---------- boot terminal ---------- */
+  (function boot(){
+    var el = document.getElementById('boot'), lines = document.getElementById('boot-lines');
+    if (!el) return;
+    var seen = false; try { seen = sessionStorage.getItem('booted') === '1'; } catch(e){}
+    if (reduced || seen) { el.remove(); return; }
+    root.classList.add('booting');
+    var seq = [
+      {cmd:'whoami', out:'dean — software engineer', ok:false},
+      {cmd:'ls ~/work', out:'missbullets  redaffair  xochi  toci  luvd1s  git-with-the-wind', ok:false},
+      {cmd:'./portfolio --open', out:'ready.', ok:true}
+    ];
+    var done = false, timers = [];
+    function stopTimers(){ timers.forEach(clearTimeout); timers = []; }
+    function finish(){
+      if (done) return; done = true; stopTimers();
+      try { sessionStorage.setItem('booted','1'); } catch(e){}
+      el.classList.add('gone'); root.classList.remove('booting');
+      setTimeout(function(){ el.remove(); }, 500);
+    }
+    function skip(){
+      if (done) return;
+      lines.innerHTML = '';
+      seq.forEach(function(s){
+        var c = document.createElement('div'); c.className = 'boot-line cmd';
+        c.innerHTML = '<span class="p">$</span> ' + s.cmd; lines.appendChild(c);
+        var o = document.createElement('div'); o.className = 'boot-line out' + (s.ok ? ' ok' : '');
+        o.textContent = s.out; lines.appendChild(o);
+      });
+      timers.push(setTimeout(finish, 220));
+    }
+    addEventListener('keydown', skip, {once:true});
+    el.addEventListener('click', skip, {once:true});
+
+    var activeLine = null, caret = null;
+    function setCaret(line){
+      if (caret) caret.remove();
+      caret = document.createElement('span'); caret.className = 'boot-cursor'; line.appendChild(caret);
+    }
+    var si = 0;
+    function nextCmd(){
+      if (done) return;
+      if (si >= seq.length) { timers.push(setTimeout(finish, 420)); return; }
+      var s = seq[si];
+      var c = document.createElement('div'); c.className = 'boot-line cmd';
+      c.innerHTML = '<span class="p">$</span> ';
+      lines.appendChild(c); activeLine = c; setCaret(c);
+      var i = 0;
+      (function typeCmd(){
+        if (done) return;
+        if (i <= s.cmd.length) {
+          c.insertBefore(document.createTextNode(s.cmd[i-1] || ''), caret);
+          if (i > 0 && s.cmd[i-1]) {}
+          i++;
+          if (i <= s.cmd.length) { timers.push(setTimeout(typeCmd, 26)); }
+          else {
+            if (caret) caret.remove();
+            timers.push(setTimeout(function(){
+              var o = document.createElement('div');
+              o.className = 'boot-line out' + (s.ok ? ' ok' : '');
+              o.textContent = s.out; lines.appendChild(o);
+              si++; timers.push(setTimeout(nextCmd, 240));
+            }, 260));
+          }
+        }
+      })();
+    }
+    nextCmd();
+  })();
 
   /* ---------- theme ---------- */
-  var root = document.documentElement, tbtn = document.getElementById('theme');
+  var tbtn = document.getElementById('theme');
   var saved = null; try { saved = localStorage.getItem('theme'); } catch(e){}
   if (saved) root.dataset.theme = saved;
+  function readAccent(){
+    accent = getComputedStyle(root).getPropertyValue('--accent-rgb').trim() || accent;
+  }
   tbtn.addEventListener('click', function(){
     var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
     root.dataset.theme = next;
@@ -48,7 +122,7 @@
         }
       });
     }, {rootMargin:'-45% 0px -50% 0px'});
-    secs.forEach(function(s){ spy.observe(s); });
+    secs.forEach(function(s){ if (s) spy.observe(s); });
   }
 
   /* ---------- count-up stats ---------- */
@@ -90,21 +164,43 @@
     })();
   }
 
-  /* ---------- card spotlight ---------- */
+  /* ---------- flip cards ---------- */
+  var touch = window.matchMedia('(hover: none)').matches;
   document.querySelectorAll('.card').forEach(function(card){
     card.addEventListener('pointermove', function(e){
       var r = card.getBoundingClientRect();
       card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
       card.style.setProperty('--my', (e.clientY - r.top) + 'px');
     });
+    if (touch) {
+      card.addEventListener('click', function(e){
+        if (e.target.closest('a')) return;
+        card.classList.toggle('flipped');
+      });
+    }
+    card.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.classList.toggle('flipped'); }
+    });
   });
+
+  /* ---------- cursor blob ---------- */
+  var blob = document.getElementById('blob');
+  if (blob && !reduced && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    var bx = innerWidth/2, by = innerHeight/2, tx = bx, ty = by, started = false;
+    addEventListener('pointermove', function(e){
+      tx = e.clientX; ty = e.clientY;
+      if (!started) { started = true; bx = tx; by = ty; blob.classList.add('on'); }
+    }, {passive:true});
+    (function loop(){
+      bx += (tx - bx) * 0.12; by += (ty - by) * 0.12;
+      blob.style.transform = 'translate(' + (bx - 230) + 'px,' + (by - 230) + 'px)';
+      requestAnimationFrame(loop);
+    })();
+  }
 
   /* ---------- canvas node network ---------- */
   var cvs = document.getElementById('net'), ctx = cvs.getContext('2d');
   var W = 0, H = 0, pts = [], accent = '143,191,159', raf = null;
-  function readAccent(){
-    accent = getComputedStyle(root).getPropertyValue('--accent-rgb').trim() || accent;
-  }
   readAccent();
   function size(){
     var dpr = Math.min(devicePixelRatio || 1, 2);

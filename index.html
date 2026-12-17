@@ -9,6 +9,7 @@
 <meta property="og:description" content="Android, backend, and security. Kotlin · Go · TypeScript · Python · Java.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0e1014">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1014'/%3E%3Ctext x='32' y='45' font-family='monospace' font-size='34' fill='%238fbf9f' text-anchor='middle'%3ED%3C/text%3E%3C/svg%3E">
 <style>
   :root{
     --bg:#0e1014; --panel:#151922; --panel2:#1a1f2a; --line:#252c3a;
@@ -24,6 +25,7 @@
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
   @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+  html.booting{overflow:hidden}
   body{
     margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 var(--font);
     -webkit-font-smoothing:antialiased; overflow-x:hidden;
@@ -38,7 +40,26 @@
   a{color:var(--accent); text-decoration:none}
   a:hover{text-decoration:underline}
   #net{position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.55}
-  .wrap{position:relative; z-index:1; max-width:var(--maxw); margin:0 auto; padding:0 22px}
+  #blob{position:fixed; left:0; top:0; width:460px; height:460px; z-index:1; pointer-events:none;
+    border-radius:50%; opacity:0; transition:opacity .4s ease; will-change:transform;
+    background:radial-gradient(circle, rgba(var(--accent-rgb),.13) 0%, rgba(var(--accent-rgb),.05) 38%, transparent 68%)}
+  #blob.on{opacity:1}
+  .wrap{position:relative; z-index:2; max-width:var(--maxw); margin:0 auto; padding:0 22px}
+
+  /* boot terminal */
+  #boot{position:fixed; inset:0; z-index:100; background:var(--bg); display:grid; place-items:center;
+    padding:24px; transition:opacity .45s ease}
+  #boot.gone{opacity:0; pointer-events:none}
+  #boot-lines{font-family:var(--mono); font-size:.88rem; line-height:1.9; color:var(--muted);
+    width:min(640px,100%); min-height:9em}
+  .boot-line .p{color:var(--accent)}
+  .boot-line.cmd{color:var(--fg)}
+  .boot-line.out{color:var(--muted)}
+  .boot-line.out.ok{color:var(--accent)}
+  .boot-hint{position:absolute; bottom:26px; left:0; right:0; text-align:center;
+    font-family:var(--mono); font-size:.72rem; letter-spacing:.08em; color:var(--muted); opacity:.6}
+  .boot-cursor{display:inline-block; width:.55ch; height:1em; vertical-align:-.12em; background:var(--accent);
+    animation:blink 1.05s steps(1) infinite}
 
   /* progress bar */
   #progress{position:fixed; top:0; left:0; right:0; height:2px; z-index:50;
@@ -47,9 +68,7 @@
 
   /* nav */
   .nav{position:sticky; top:0; z-index:40; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
-    background:rgba(var(--bg-rgb, 14,16,20), 0); transition:background .3s ease, border-color .3s ease;
-    border-bottom:1px solid transparent}
-  html[data-theme="light"] .nav{background:rgba(247,246,242,0)}
+    border-bottom:1px solid transparent; transition:background .3s ease, border-color .3s ease}
   .nav.stuck{background:color-mix(in srgb, var(--bg) 82%, transparent); border-bottom-color:var(--line)}
   .nav-in{display:flex; align-items:center; justify-content:space-between; gap:16px;
     max-width:var(--maxw); margin:0 auto; padding:14px 22px}
@@ -116,26 +135,38 @@
   .marquee-track span::before{content:"◆"; color:var(--accent); margin-right:34px; font-size:.6em; vertical-align:.15em}
   @keyframes slide{to{transform:translateX(-50%)}}
 
-  /* cards */
+  /* flip cards */
   .grid{display:grid; grid-template-columns:1fr 1fr; gap:16px}
-  @media (max-width:680px){ .grid{grid-template-columns:1fr} .stats{grid-template-columns:1fr}
-    .stat + .stat{border-left:0; border-top:1px solid var(--line)} }
-  .card{position:relative; display:flex; flex-direction:column; gap:8px; padding:22px 22px 20px;
-    border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); overflow:hidden;
-    color:inherit; transition:transform .3s cubic-bezier(.2,.7,.2,1), border-color .3s, box-shadow .3s, background .3s}
-  .card::before{content:""; position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .35s;
+  .card{position:relative; perspective:1400px; outline:none; cursor:pointer}
+  .card-inner{display:grid; transform-style:preserve-3d; transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+  .card.flipped .card-inner{transform:rotateY(180deg)}
+  @media (hover:hover) and (pointer:fine){
+    .card:hover .card-inner{transform:rotateY(180deg)}
+  }
+  .face{grid-area:1/1; -webkit-backface-visibility:hidden; backface-visibility:hidden;
+    display:flex; flex-direction:column; gap:8px; padding:22px 22px 20px; overflow:hidden;
+    border:1px solid var(--line); border-radius:var(--radius); background:var(--panel);
+    transition:border-color .3s, box-shadow .3s, background .3s}
+  .face.back{transform:rotateY(180deg); background:var(--panel2)}
+  .card:hover .face,.card.flipped .face{border-color:rgba(var(--accent-rgb),.55); box-shadow:0 24px 48px -26px rgba(0,0,0,.65)}
+  .card:focus-visible .face{outline:2px solid var(--accent); outline-offset:3px}
+  .face.front::before{content:""; position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .35s;
     background:radial-gradient(320px circle at var(--mx,50%) var(--my,50%), rgba(var(--accent-rgb),.16), transparent 62%)}
-  .card:hover{transform:translateY(-5px); border-color:rgba(var(--accent-rgb),.55); text-decoration:none;
-    box-shadow:0 24px 48px -26px rgba(0,0,0,.65)}
-  .card:hover::before{opacity:1}
-  .card h3{margin:0; font-size:1.14rem; letter-spacing:-.01em; display:flex; align-items:center; gap:8px}
-  .card h3 .arrow{margin-left:auto; color:var(--muted); font-size:.9rem; transition:transform .25s, color .25s}
-  .card:hover h3 .arrow{transform:translate(3px,-3px); color:var(--accent)}
-  .card p{margin:0; color:var(--muted); font-size:.95rem}
-  .tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+  .card:hover .face.front::before{opacity:1}
+  .face h3{margin:0; font-size:1.14rem; letter-spacing:-.01em; display:flex; align-items:center; gap:8px}
+  .flip-hint{margin-left:auto; font-family:var(--mono); font-size:.68rem; letter-spacing:.06em;
+    color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:2px 8px; opacity:.75}
+  .face p{margin:0; color:var(--muted); font-size:.94rem}
+  .tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px}
   .tag{font-family:var(--mono); font-size:.7rem; letter-spacing:.05em; color:var(--accent);
     border:1px solid rgba(var(--accent-rgb),.3); background:rgba(var(--accent-rgb),.07);
     padding:3px 8px; border-radius:999px}
+  .face.back .statline{font-family:var(--mono); font-size:.72rem; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--accent)}
+  .face.back .visit{margin-top:auto; font-family:var(--mono); font-size:.78rem; color:var(--fg);
+    border-top:1px solid var(--line); padding-top:10px; display:flex; justify-content:space-between; gap:10px}
+  .face.back .visit a{color:var(--fg)}
+  .face.back .visit a:hover{color:var(--accent)}
 
   /* about */
   .about p{color:var(--muted); max-width:62ch; font-size:1.02rem}
@@ -148,17 +179,32 @@
   .fine{font-family:var(--mono); font-size:.74rem; color:var(--muted); letter-spacing:.03em}
   .to-top{font-family:var(--mono); font-size:.78rem; letter-spacing:.06em; text-transform:uppercase}
 
+  @media (max-width:680px){
+    .grid{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr}
+    .stat + .stat{border-left:0; border-top:1px solid var(--line)}
+  }
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation:none!important; transition:none!important}
     [data-r]{opacity:1; transform:none}
-    #net{display:none}
+    #net,#blob,#boot{display:none}
     .marquee-track{animation:none; white-space:normal; flex-wrap:wrap; width:auto}
+    .card-inner{transition:none}
   }
 </style>
 </head>
 <body>
+
+<div id="boot" role="status" aria-label="Loading">
+  <div>
+    <div id="boot-lines"></div>
+  </div>
+  <div class="boot-hint">press any key to skip</div>
+</div>
+
 <div id="progress"></div>
 <canvas id="net" aria-hidden="true"></canvas>
+<div id="blob" aria-hidden="true"></div>
 
 <nav class="nav" id="nav">
   <div class="nav-in">
@@ -204,41 +250,101 @@
     <h2 data-r>Selected work</h2>
     <div class="grid">
 
-      <a class="card" data-r style="--d:.04s" href="https://github.com/correspondenceadg-cmyk/MissBullets">
-        <h3>MissBullets <span class="arrow">↗</span></h3>
-        <p>Android spam-call blocker and safety companion. On-device call screening, a live caller-ID overlay, and a community-driven spam database.</p>
-        <div class="tags"><span class="tag">Kotlin</span><span class="tag">Jetpack Compose</span><span class="tag">Android</span></div>
-      </a>
+      <div class="card" data-r style="--d:.04s" tabindex="0" role="button" aria-label="MissBullets — flip for details">
+        <div class="card-inner">
+          <div class="face front">
+            <h3>MissBullets <span class="flip-hint">flip ↻</span></h3>
+            <p>Android spam-call blocker and safety companion. On-device call screening, a live caller-ID overlay, and a community-driven spam database.</p>
+            <div class="tags"><span class="tag">Kotlin</span><span class="tag">Jetpack Compose</span><span class="tag">Android</span></div>
+          </div>
+          <div class="face back">
+            <h3>MissBullets</h3>
+            <div class="statline">1,192 commits</div>
+            <p>Ships as a companion dialer, not a replacement: screening service, overlay caller-ID, community spam database.</p>
+            <div class="visit"><a href="https://github.com/correspondenceadg-cmyk/MissBullets">github.com/MissBullets ↗</a></div>
+          </div>
+        </div>
+      </div>
 
-      <a class="card" data-r style="--d:.1s" href="https://github.com/correspondenceadg-cmyk/RedAffair">
-        <h3>RedAffair <span class="arrow">↗</span></h3>
-        <p>A text-based detective game in Python with a procedural case generator that builds playable cases — and lets players write their own.</p>
-        <div class="tags"><span class="tag">Python</span><span class="tag">Kivy</span><span class="tag">Android build</span></div>
-      </a>
+      <div class="card" data-r style="--d:.1s" tabindex="0" role="button" aria-label="RedAffair — flip for details">
+        <div class="card-inner">
+          <div class="face front">
+            <h3>RedAffair <span class="flip-hint">flip ↻</span></h3>
+            <p>A text-based detective game in Python with a procedural case generator that builds playable cases — and lets players write their own.</p>
+            <div class="tags"><span class="tag">Python</span><span class="tag">Kivy</span><span class="tag">Android build</span></div>
+          </div>
+          <div class="face back">
+            <h3>RedAffair</h3>
+            <div class="statline">450 commits</div>
+            <p>Kivy game with a case generator that composes new mysteries procedurally; ships an Android build via ksproject.</p>
+            <div class="visit"><a href="https://github.com/correspondenceadg-cmyk/RedAffair">github.com/RedAffair ↗</a></div>
+          </div>
+        </div>
+      </div>
 
-      <a class="card" data-r style="--d:.04s" href="https://github.com/correspondenceadg-cmyk/Xochi">
-        <h3>Xochi <span class="arrow">↗</span></h3>
-        <p>Trip-scoped safety check-in. Signals your emergency contact if you don't check in before the timer runs out.</p>
-        <div class="tags"><span class="tag">Go</span><span class="tag">TypeScript PWA</span><span class="tag">Kotlin</span><span class="tag">PostgreSQL</span></div>
-      </a>
+      <div class="card" data-r style="--d:.04s" tabindex="0" role="button" aria-label="Xochi — flip for details">
+        <div class="card-inner">
+          <div class="face front">
+            <h3>Xochi <span class="flip-hint">flip ↻</span></h3>
+            <p>Trip-scoped safety check-in. Signals your emergency contact if you don't check in before the timer runs out.</p>
+            <div class="tags"><span class="tag">Go</span><span class="tag">TypeScript PWA</span><span class="tag">Kotlin</span><span class="tag">PostgreSQL</span></div>
+          </div>
+          <div class="face back">
+            <h3>Xochi</h3>
+            <div class="statline">77 commits · live app</div>
+            <p>Go guardian service watches the check-in timer and emails your contact via Brevo; PWA and native Android clients.</p>
+            <div class="visit"><a href="https://github.com/correspondenceadg-cmyk/Xochi">github.com/Xochi ↗</a><a href="https://xochi-five.vercel.app">live ↗</a></div>
+          </div>
+        </div>
+      </div>
 
-      <a class="card" data-r style="--d:.1s" href="https://github.com/correspondenceadg-cmyk/Toci">
-        <h3>Toci <span class="arrow">↗</span></h3>
-        <p>Forensic-grade Android wipe. Sanitizes at the storage-controller level and reads the device back to verify the command took effect — rather than trusting a factory reset.</p>
-        <div class="tags"><span class="tag">Kotlin</span><span class="tag">Android</span><span class="tag">Security</span></div>
-      </a>
+      <div class="card" data-r style="--d:.1s" tabindex="0" role="button" aria-label="Toci — flip for details">
+        <div class="card-inner">
+          <div class="face front">
+            <h3>Toci <span class="flip-hint">flip ↻</span></h3>
+            <p>Forensic-grade Android wipe. Sanitizes at the storage-controller level and reads the device back to verify the command took effect — rather than trusting a factory reset.</p>
+            <div class="tags"><span class="tag">Kotlin</span><span class="tag">Android</span><span class="tag">Security</span></div>
+          </div>
+          <div class="face back">
+            <h3>Toci</h3>
+            <div class="statline">33 commits</div>
+            <p>Two-layer sanitizer: tears down the file-based encryption key hierarchy, wipes RPMB and boot partitions, then verifies by read-back.</p>
+            <div class="visit"><a href="https://github.com/correspondenceadg-cmyk/Toci">github.com/Toci ↗</a></div>
+          </div>
+        </div>
+      </div>
 
-      <a class="card" data-r style="--d:.04s" href="https://luvd1s.onrender.com">
-        <h3>Luvd1s <span class="arrow">↗</span></h3>
-        <p>A self-hosted contact and relationship manager: track contacts, log interactions, see analytics. Nobody else gets the data. Live demo: <code>admin</code> / <code>admin123</code>.</p>
-        <div class="tags"><span class="tag">Java</span><span class="tag">Spring Boot</span><span class="tag">Vaadin</span><span class="tag">PostgreSQL</span></div>
-      </a>
+      <div class="card" data-r style="--d:.04s" tabindex="0" role="button" aria-label="Luvd1s — flip for details">
+        <div class="card-inner">
+          <div class="face front">
+            <h3>Luvd1s <span class="flip-hint">flip ↻</span></h3>
+            <p>A self-hosted contact and relationship manager: track contacts, log interactions, see analytics. Nobody else gets the data.</p>
+            <div class="tags"><span class="tag">Java</span><span class="tag">Spring Boot</span><span class="tag">Vaadin</span><span class="tag">PostgreSQL</span></div>
+          </div>
+          <div class="face back">
+            <h3>Luvd1s</h3>
+            <div class="statline">291 commits · live demo</div>
+            <p>Spring Boot REST API + Vaadin front end over PostgreSQL. Live demo login: <code>admin</code> / <code>admin123</code>.</p>
+            <div class="visit"><a href="https://luvd1s.onrender.com">luvd1s.onrender.com ↗</a><a href="https://github.com/correspondenceadg-cmyk/Luvd1s">github ↗</a></div>
+          </div>
+        </div>
+      </div>
 
-      <a class="card" data-r style="--d:.1s" href="https://github.com/correspondenceadg-cmyk/Git-With-The-Wind">
-        <h3>Git With The Wind <span class="arrow">↗</span></h3>
-        <p>A serverless multiplayer heist game: GitHub Issues are the database, GitHub Actions are the backend.</p>
-        <div class="tags"><span class="tag">TypeScript</span><span class="tag">GitHub Actions</span></div>
-      </a>
+      <div class="card" data-r style="--d:.1s" tabindex="0" role="button" aria-label="Git With The Wind — flip for details">
+        <div class="card-inner">
+          <div class="face front">
+            <h3>Git With The Wind <span class="flip-hint">flip ↻</span></h3>
+            <p>A serverless multiplayer heist game: GitHub Issues are the database, GitHub Actions are the backend.</p>
+            <div class="tags"><span class="tag">TypeScript</span><span class="tag">GitHub Actions</span></div>
+          </div>
+          <div class="face back">
+            <h3>Git With The Wind</h3>
+            <div class="statline">10 commits · no server</div>
+            <p>Issues store game state, Actions run the engine; plays entirely in the GitHub UI.</p>
+            <div class="visit"><a href="https://github.com/correspondenceadg-cmyk/Git-With-The-Wind">github.com/Git-With-The-Wind ↗</a></div>
+          </div>
+        </div>
+      </div>
 
     </div>
   </section>
@@ -263,11 +369,85 @@
 <script>
 (function(){
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var root = document.documentElement;
+
+  /* ---------- boot terminal ---------- */
+  (function boot(){
+    var el = document.getElementById('boot'), lines = document.getElementById('boot-lines');
+    if (!el) return;
+    var seen = false; try { seen = sessionStorage.getItem('booted') === '1'; } catch(e){}
+    if (reduced || seen) { el.remove(); return; }
+    root.classList.add('booting');
+    var seq = [
+      {cmd:'whoami', out:'dean — software engineer', ok:false},
+      {cmd:'ls ~/work', out:'missbullets  redaffair  xochi  toci  luvd1s  git-with-the-wind', ok:false},
+      {cmd:'./portfolio --open', out:'ready.', ok:true}
+    ];
+    var done = false, timers = [];
+    function stopTimers(){ timers.forEach(clearTimeout); timers = []; }
+    function finish(){
+      if (done) return; done = true; stopTimers();
+      try { sessionStorage.setItem('booted','1'); } catch(e){}
+      el.classList.add('gone'); root.classList.remove('booting');
+      setTimeout(function(){ el.remove(); }, 500);
+    }
+    function skip(){
+      if (done) return;
+      lines.innerHTML = '';
+      seq.forEach(function(s){
+        var c = document.createElement('div'); c.className = 'boot-line cmd';
+        c.innerHTML = '<span class="p">$</span> ' + s.cmd; lines.appendChild(c);
+        var o = document.createElement('div'); o.className = 'boot-line out' + (s.ok ? ' ok' : '');
+        o.textContent = s.out; lines.appendChild(o);
+      });
+      timers.push(setTimeout(finish, 220));
+    }
+    addEventListener('keydown', skip, {once:true});
+    el.addEventListener('click', skip, {once:true});
+
+    var activeLine = null, caret = null;
+    function setCaret(line){
+      if (caret) caret.remove();
+      caret = document.createElement('span'); caret.className = 'boot-cursor'; line.appendChild(caret);
+    }
+    var si = 0;
+    function nextCmd(){
+      if (done) return;
+      if (si >= seq.length) { timers.push(setTimeout(finish, 420)); return; }
+      var s = seq[si];
+      var c = document.createElement('div'); c.className = 'boot-line cmd';
+      c.innerHTML = '<span class="p">$</span> ';
+      lines.appendChild(c); activeLine = c; setCaret(c);
+      var i = 0;
+      (function typeCmd(){
+        if (done) return;
+        if (i <= s.cmd.length) {
+          c.insertBefore(document.createTextNode(s.cmd[i-1] || ''), caret);
+          if (i > 0 && s.cmd[i-1]) {}
+          i++;
+          if (i <= s.cmd.length) { timers.push(setTimeout(typeCmd, 26)); }
+          else {
+            if (caret) caret.remove();
+            timers.push(setTimeout(function(){
+              var o = document.createElement('div');
+              o.className = 'boot-line out' + (s.ok ? ' ok' : '');
+              o.textContent = s.out; lines.appendChild(o);
+              si++; timers.push(setTimeout(nextCmd, 240));
+            }, 260));
+          }
+        }
+      })();
+    }
+    nextCmd();
+  })();
 
   /* ---------- theme ---------- */
-  var root = document.documentElement, tbtn = document.getElementById('theme');
+  var tbtn = document.getElementById('theme');
   var saved = null; try { saved = localStorage.getItem('theme'); } catch(e){}
   if (saved) root.dataset.theme = saved;
+  function readAccent(){
+    accent = getComputedStyle(root).getPropertyValue('--accent-rgb').trim() || accent;
+  }
   tbtn.addEventListener('click', function(){
     var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
     root.dataset.theme = next;
@@ -310,7 +490,7 @@
         }
       });
     }, {rootMargin:'-45% 0px -50% 0px'});
-    secs.forEach(function(s){ spy.observe(s); });
+    secs.forEach(function(s){ if (s) spy.observe(s); });
   }
 
   /* ---------- count-up stats ---------- */
@@ -352,21 +532,43 @@
     })();
   }
 
-  /* ---------- card spotlight ---------- */
+  /* ---------- flip cards ---------- */
+  var touch = window.matchMedia('(hover: none)').matches;
   document.querySelectorAll('.card').forEach(function(card){
     card.addEventListener('pointermove', function(e){
       var r = card.getBoundingClientRect();
       card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
       card.style.setProperty('--my', (e.clientY - r.top) + 'px');
     });
+    if (touch) {
+      card.addEventListener('click', function(e){
+        if (e.target.closest('a')) return;
+        card.classList.toggle('flipped');
+      });
+    }
+    card.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.classList.toggle('flipped'); }
+    });
   });
+
+  /* ---------- cursor blob ---------- */
+  var blob = document.getElementById('blob');
+  if (blob && !reduced && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    var bx = innerWidth/2, by = innerHeight/2, tx = bx, ty = by, started = false;
+    addEventListener('pointermove', function(e){
+      tx = e.clientX; ty = e.clientY;
+      if (!started) { started = true; bx = tx; by = ty; blob.classList.add('on'); }
+    }, {passive:true});
+    (function loop(){
+      bx += (tx - bx) * 0.12; by += (ty - by) * 0.12;
+      blob.style.transform = 'translate(' + (bx - 230) + 'px,' + (by - 230) + 'px)';
+      requestAnimationFrame(loop);
+    })();
+  }
 
   /* ---------- canvas node network ---------- */
   var cvs = document.getElementById('net'), ctx = cvs.getContext('2d');
   var W = 0, H = 0, pts = [], accent = '143,191,159', raf = null;
-  function readAccent(){
-    accent = getComputedStyle(root).getPropertyValue('--accent-rgb').trim() || accent;
-  }
   readAccent();
   function size(){
     var dpr = Math.min(devicePixelRatio || 1, 2);
