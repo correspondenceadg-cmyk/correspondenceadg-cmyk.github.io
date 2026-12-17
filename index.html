@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dean — Software Engineer</title>
+<meta name="description" content="Dean is a software engineer working in Android, backend, and security: Kotlin, Go, TypeScript, Python, Java.">
+<style>
+  :root{
+    --bg:#0f1115; --panel:#161a22; --line:#252b38;
+    --fg:#e8e6e1; --muted:#9aa3b2; --accent:#8fbf9f;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:760px;margin:0 auto;padding:0 22px}
+  header{padding:72px 0 48px;border-bottom:1px solid var(--line)}
+  h1{font-size:2.4rem;margin:0 0 6px;letter-spacing:-.02em}
+  .tag{color:var(--muted);font-size:1.05rem;margin:0}
+  .stack{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.86rem;color:var(--muted);margin-top:14px}
+  h2{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+    font-weight:600;margin:56px 0 18px}
+  .proj{display:block;padding:20px 0;border-top:1px solid var(--line)}
+  .proj:last-of-type{border-bottom:1px solid var(--line)}
+  .proj h3{margin:0 0 6px;font-size:1.15rem;letter-spacing:-.01em}
+  .proj h3 a{color:var(--fg)}
+  .proj h3 a:hover{color:var(--accent);text-decoration:none}
+  .proj p{margin:0;color:var(--muted)}
+  .proj .meta{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.78rem;color:var(--accent);margin-top:8px}
+  section.about p{color:var(--muted);max-width:62ch}
+  section.about p strong{color:var(--fg);font-weight:600}
+  footer{padding:48px 0 80px;color:var(--muted);font-size:.92rem}
+  footer a{color:var(--fg)}
+  footer a:hover{color:var(--accent)}
+  @media (max-width:520px){header{padding:48px 0 32px}h1{font-size:1.9rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Dean</h1>
+    <p class="tag">Software engineer — Android, backend, and security.</p>
+    <p class="stack">Kotlin · Go · TypeScript · Python · Java · PostgreSQL</p>
+  </header>
+
+  <h2>Selected work</h2>
+
+  <div class="proj">
+    <h3><a href="https://github.com/correspondenceadg-cmyk/MissBullets">MissBullets</a></h3>
+    <p>Android spam-call blocker and safety companion. On-device call screening, a live caller-ID overlay, and a community-driven spam database.</p>
+    <p class="meta">Kotlin · Jetpack Compose · Android</p>
+  </div>
+
+  <div class="proj">
+    <h3><a href="https://github.com/correspondenceadg-cmyk/RedAffair">RedAffair</a></h3>
+    <p>A text-based detective game in Python with a procedural case generator that builds playable cases — and lets players write their own.</p>
+    <p class="meta">Python · Kivy · Android</p>
+  </div>
+
+  <div class="proj">
+    <h3><a href="https://github.com/correspondenceadg-cmyk/Xochi">Xochi</a></h3>
+    <p>Trip-scoped safety check-in. Signals your emergency contact if you don't check in before the timer runs out.</p>
+    <p class="meta">Go · TypeScript PWA · Kotlin · PostgreSQL</p>
+  </div>
+
+  <div class="proj">
+    <h3><a href="https://github.com/correspondenceadg-cmyk/Toci">Toci</a></h3>
+    <p>Forensic-grade Android wipe. Sanitizes at the storage-controller level and reads the device back to verify the command took effect — rather than trusting a factory reset.</p>
+    <p class="meta">Kotlin · Android · Security</p>
+  </div>
+
+  <div class="proj">
+    <h3><a href="https://luvd1s.onrender.com">Luvd1s</a></h3>
+    <p>A self-hosted contact and relationship manager: track contacts, log interactions, see analytics. Nobody else gets the data. <a href="https://luvd1s.onrender.com">Try the live demo</a> (login <code>admin</code> / <code>admin123</code>).</p>
+    <p class="meta">Java · Spring Boot · Vaadin · PostgreSQL</p>
+  </div>
+
+  <div class="proj">
+    <h3><a href="https://github.com/correspondenceadg-cmyk/Git-With-The-Wind">Git With The Wind</a></h3>
+    <p>A serverless multiplayer heist game: GitHub Issues are the database, GitHub Actions are the backend.</p>
+    <p class="meta">TypeScript · GitHub Actions</p>
+  </div>
+
+  <h2>About</h2>
+  <section class="about">
+    <p>I came to software from a pharmacology lab, and I kept the lab habits: verify twice, read the label, and don't ship what you can't explain. Mostly self-taught, and I work by understanding the fundamentals well enough to handle a problem I've never seen before.</p>
+    <p>I build full stack, but lately most at home in <strong>Android and backend</strong> — Kotlin and Go. Currently learning Rust.</p>
+  </section>
+
+  <footer>
+    <p>Open to full-time and contract work.<br>
+    <a href="https://github.com/correspondenceadg-cmyk">GitHub</a> · <a href="mailto:correspondenceadg@gmail.com">correspondenceadg@gmail.com</a></p>
+  </footer>
+
+</div>
+</body>
+</html>
